@@ -275,7 +275,10 @@ async function analyze() {
     markOrfs(data.orfs);
     S.pulse = 1.6;
     renderResults(data);
+<<<<<<< HEAD
     if (['DNA', 'RNA'].includes(data.qc.seq_type)) { $('#dna-start').value = ''; $('#dna-end').value = ''; runDna(); } else $('#dna-card').hidden = true;
+=======
+>>>>>>> ac66c56ce937f2c151b7e614229cc017e20ba7af
     $('#results').hidden = false;
     observeReveals();
     $('#results').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
@@ -325,7 +328,11 @@ function renderResults(d) {
   // reset BLAST panel
   clearInterval(blastTimer);
   $('#blast-status').hidden = true; $('#blast-out').innerHTML = '';
+<<<<<<< HEAD
   $('#dna-out').innerHTML = ''; disposeViewer(); clearInterval(dbTimer); $('#db-status').hidden = true; $('#db-out').innerHTML = '';
+=======
+  disposeViewer(); clearInterval(dbTimer); $('#db-status').hidden = true; $('#db-out').innerHTML = '';
+>>>>>>> ac66c56ce937f2c151b7e614229cc017e20ba7af
   const bb = $('#blast-btn'); bb.disabled = !qc.is_valid; bb.textContent = 'Search NCBI BLAST';
   pill.textContent = 'analysis ready'; pill.classList.remove('busy');
 }
@@ -438,7 +445,11 @@ function finishBlast(r) {
 /* ============================================================================
    Gene & protein databases
    ========================================================================== */
+<<<<<<< HEAD
 const SOURCES = [['ncbi_gene', 'NCBI Gene'], ['ensembl', 'Ensembl'], ['uniprot', 'UniProt'], ['alphafold', 'AlphaFold'], ['pdb', 'PDB'], ['kegg', 'KEGG'], ['reactome', 'Reactome'], ['clinvar', 'ClinVar'], ['gtex_eqtl', 'GTEx eQTL']];
+=======
+const SOURCES = [['ncbi_gene', 'NCBI Gene'], ['ensembl', 'Ensembl'], ['uniprot', 'UniProt'], ['alphafold', 'AlphaFold'], ['pdb', 'PDB'], ['kegg', 'KEGG'], ['reactome', 'Reactome'], ['clinvar', 'ClinVar']];
+>>>>>>> ac66c56ce937f2c151b7e614229cc017e20ba7af
 const enc = encodeURIComponent;
 const A = (url, text) => `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(text)}</a>`;
 const kv = (rows) => '<dl class="kv">' + rows.filter(([, v]) => v !== null && v !== undefined && v !== '').map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('') + '</dl>';
@@ -473,6 +484,7 @@ async function runLookup(body, note) {
 function stopDb() { clearInterval(dbTimer); $('#gene-btn').disabled = false; S.hold = 0; }
 function dbFail(msg) { const b = $('#db-status'); b.hidden = false; b.className = 'blast-status fail'; b.textContent = `Lookup failed: ${msg}`; }
 
+<<<<<<< HEAD
 
 /* Show the beginning, keep everything else one click away (nothing is silently dropped) */
 function fullText(t, n = 420) {
@@ -488,27 +500,45 @@ const tagListHtml = (htmlArr, n = 6) => htmlArr.slice(0, n).join('') + (htmlArr.
 const tagList = (arr, n = 6) => tagListHtml(arr.map((x) => `<span class="tag">${esc(x)}</span>`), n);
 const sci = (v) => (v === null || v === undefined || v === '' ? '' : (Number.isFinite(Number(v)) ? Number(v).toExponential() : String(v)));
 
+=======
+>>>>>>> ac66c56ce937f2c151b7e614229cc017e20ba7af
 const R = {
   ncbi_gene: (d) => kv([
     ['Symbol', `<b>${esc(d.symbol)}</b>`], ['Name', esc(d.name)], ['Organism', esc(d.organism)],
     ['Location', esc([d.chromosome && `chr ${d.chromosome}`, d.map_location].filter(Boolean).join(' · '))],
     ['Aliases', esc(d.aliases)], ['Gene ID', A(`https://www.ncbi.nlm.nih.gov/gene/${enc(d.gene_id)}`, d.gene_id)],
+<<<<<<< HEAD
   ]) + fullText(d.summary),
+=======
+  ]) + (d.summary ? `<p class="txt">${esc(short(d.summary))}</p>` : ''),
+>>>>>>> ac66c56ce937f2c151b7e614229cc017e20ba7af
 
   ensembl: (d) => kv([
     ['ID', A(`https://www.ensembl.org/id/${enc(d.id)}`, d.id)], ['Name', esc(d.name)], ['Biotype', esc(d.biotype)],
     ['Location', esc(`chr ${d.chromosome}:${fmt(d.start)}-${fmt(d.end)} (${d.strand === 1 ? '+' : '−'})`)],
     ['Assembly', esc(d.assembly)], ['Transcripts', fmt(d.transcript_count)],
+<<<<<<< HEAD
   ]) + (d.transcripts.length ? '<ul class="plain">' + moreList(d.transcripts, (t) => `<li><code>${esc(t.id)}</code> ${esc(t.biotype || '')}${t.canonical ? ' <span class="tag">canonical</span>' : ''}${t.length ? ` · ${fmt(t.length)} bp` : ''}</li>`, 6) + '</ul>' : ''),
+=======
+  ]) + (d.transcripts.length ? '<ul class="plain">' + d.transcripts.map((t) => `<li><code>${esc(t.id)}</code> ${esc(t.biotype || '')}${t.canonical ? ' <span class="tag">canonical</span>' : ''}${t.length ? ` · ${fmt(t.length)} bp` : ''}</li>`).join('') + '</ul>' : ''),
+>>>>>>> ac66c56ce937f2c151b7e614229cc017e20ba7af
 
   uniprot: (d) => kv([
     ['Accession', A(`https://www.uniprot.org/uniprotkb/${enc(d.accession)}`, d.accession) + (d.reviewed ? ' <span class="tag">reviewed</span>' : ' <span class="tag">unreviewed</span>')],
     ['Protein', esc(d.protein_name)], ['Gene', esc(d.gene)], ['Length', d.length ? `${fmt(d.length)} aa` : ''],
+<<<<<<< HEAD
     ['Domains', tagList(d.domains.map((x) => `${x.name || 'domain'} ${x.start ?? ''}–${x.end ?? ''}`), 8)],
     ['GO function', tagList(d.go.function)],
     ['GO process', tagList(d.go.process)],
     ['GO component', tagList(d.go.component)],
   ]) + fullText(d.function, 520),
+=======
+    ['Domains', d.domains.map((x) => `<span class="tag">${esc(x.name || 'domain')} ${x.start ?? ''}–${x.end ?? ''}</span>`).join('')],
+    ['GO function', d.go.function.map((x) => `<span class="tag">${esc(x)}</span>`).join('')],
+    ['GO process', d.go.process.map((x) => `<span class="tag">${esc(x)}</span>`).join('')],
+    ['GO component', d.go.component.map((x) => `<span class="tag">${esc(x)}</span>`).join('')],
+  ]) + (d.function ? `<p class="txt">${esc(short(d.function, 520))}</p>` : ''),
+>>>>>>> ac66c56ce937f2c151b7e614229cc017e20ba7af
 
   kegg: (d) => '<ul class="plain">' + d.pathways.map((p) => `<li>${A(`https://www.kegg.jp/entry/${enc(p.id)}`, p.name)}</li>`).join('') + '</ul>',
 
@@ -518,6 +548,7 @@ const R = {
     ['Variants', fmt(d.total)], ['Pathogenic', fmt(d.pathogenic)],
     ['Browse', A(`https://www.ncbi.nlm.nih.gov/clinvar/?term=${enc(q.symbol)}%5Bgene%5D`, `${q.symbol} in ClinVar`)],
   ]) + (d.examples.length ? '<ul class="plain">' + d.examples.map((e) => `<li>${A(`https://www.ncbi.nlm.nih.gov/clinvar/variation/${enc(e.uid)}/`, e.title || e.accession || e.uid)} <span class="tag">${esc(e.classification || 'n/a')}</span></li>`).join('') + '</ul>' : ''),
+<<<<<<< HEAD
 
   gtex_eqtl: (d) => {
     const total = d.total_reported ?? d.rows_fetched;
@@ -538,6 +569,8 @@ const R = {
       `<div class="table-wrap"><table><thead><tr><th>Tissue</th><th>Variant ID</th><th>rsID</th><th>p-value</th><th>NES (effect size)</th></tr></thead><tbody>${top}</tbody></table></div>` +
       `<button class="chip" type="button" data-csv="gtex" style="margin-top:10px">Download all ${fmt(d.rows.length)} rows (CSV)</button>`;
   },
+=======
+>>>>>>> ac66c56ce937f2c151b7e614229cc017e20ba7af
 };
 
 function chip(st) { return `<span class="st ${st.status}">${st.status === 'ok' ? 'found' : st.status === 'empty' ? 'no match' : st.status}</span>`; }
@@ -545,9 +578,13 @@ function emptyMsg(st) {
   return st.status === 'skipped' ? esc(st.reason) : st.status === 'error' ? `Service did not respond (${esc(st.error)}).` : 'Nothing found for this gene.';
 }
 
+<<<<<<< HEAD
 let lastDb = null;
 function renderDb(res, note) {
   lastDb = res;
+=======
+function renderDb(res, note) {
+>>>>>>> ac66c56ce937f2c151b7e614229cc017e20ba7af
   const box = $('#db-status'), out = $('#db-out'), q = res.query || {};
   box.hidden = false; box.className = 'blast-status';
   const ok = Object.values(res.sources).filter((x) => x.status === 'ok').length;
@@ -559,7 +596,11 @@ function renderDb(res, note) {
     const st = res.sources[key]; if (!st) continue;
     if (key === 'alphafold') { out.append(structureCard(res, st)); continue; }
     if (key === 'pdb') continue; // shown inside the structure card
+<<<<<<< HEAD
     const wide = key === 'uniprot' || key === 'gtex_eqtl';
+=======
+    const wide = key === 'uniprot';
+>>>>>>> ac66c56ce937f2c151b7e614229cc017e20ba7af
     const card = el('div', `dbc${wide ? ' wide' : ''}`);
     const body = st.status === 'ok' ? R[key](st.data, q) : `<p class="muted">${emptyMsg(st)}</p>`;
     card.innerHTML = `<div class="dbc-h"><b>${label}</b>${chip(st)}</div>${body}`;
@@ -834,6 +875,7 @@ $('#af-btn').addEventListener('click', async () => {
   } catch (e) { foldStatus(e.message, 'fail'); }
 });
 
+<<<<<<< HEAD
 $('#db-out').addEventListener('click', (e) => {
   const b = e.target.closest('[data-csv="gtex"]'); const g = lastDb?.sources?.gtex_eqtl?.data; if (!b || !g) return;
   const q = (v) => { const t = v === null || v === undefined ? '' : String(v); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
@@ -841,6 +883,8 @@ $('#db-out').addEventListener('click', (e) => {
   download(`gtex_eqtl_${g.gene_symbol}_${g.dataset}.csv`, lines.join('\n') + '\n', 'text/csv');
 });
 
+=======
+>>>>>>> ac66c56ce937f2c151b7e614229cc017e20ba7af
 function foldFromOrf(i) {
   const idx = foldChoices.findIndex((c) => c.label.startsWith(`ORF ${i + 1} `));
   if (idx < 0 || !foldChoices[idx].ok) { foldStatus(`ORF ${i + 1} can't be folded (needs 16–400 aa).`, 'fail'); $('#fold-card').scrollIntoView({ behavior: 'smooth' }); return; }
@@ -937,6 +981,7 @@ document.addEventListener('pointerdown', (e) => {             // click ripple
   b.append(sp); setTimeout(() => sp.remove(), 650);
 });
 
+<<<<<<< HEAD
 
 /* ============================================================================
    DNA sequence calculator (backend: POST /api/dna)
@@ -1058,6 +1103,8 @@ $('#dna-card').addEventListener('click', (ev) => {
   navigator.clipboard?.writeText(dnaText[b.dataset.copy]).then(() => { const t = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = t; }, 1200); });
 });
 
+=======
+>>>>>>> ac66c56ce937f2c151b7e614229cc017e20ba7af
 /* ============================================================================
    Boot
    ========================================================================== */

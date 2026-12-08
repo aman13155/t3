@@ -234,6 +234,7 @@ td.wrapc { white-space: normal; min-width: 220px; max-width: 380px; }
 
 .check { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; color: var(--muted); margin-top: 10px; max-width: 640px; line-height: 1.45; cursor: pointer; }
 .check input { margin-top: 3px; accent-color: var(--a); }
+<<<<<<< HEAD
 
 /* nothing hidden: expandable details */
 details.more { margin-top: 6px; font-size: 13px; }
@@ -250,3 +251,5 @@ details.more.inline summary { display: inline-block; margin-left: 4px; }
 .gcchart { width: 100%; height: 150px; display: block; margin-bottom: 6px; }
 table.dinuc td, table.dinuc th { text-align: center; }
 table.dinuc td { min-width: 76px; }
+=======
+>>>>>>> ac66c56ce937f2c151b7e614229cc017e20ba7af

@@ -228,9 +228,15 @@ def blast_search(
 ) -> List[Dict[str, Any]]:
     """NCBI BLAST through the URL API, reporting progress (stage, RID) as it goes.
 
+<<<<<<< HEAD
     Split into submit / poll / fetch so the web page can show what is happening.
     Very short queries first try relaxed "short sequence" settings; if NCBI rejects
     those, the search is retried automatically with the standard settings.
+=======
+    Same as Bio.Blast.NCBIWWW.qblast, but split into submit / poll / fetch so the web
+    page can show what is happening. Nucleotide searches use megablast, which is much
+    faster and is what you want for "does this exact sequence already exist?".
+>>>>>>> ac66c56ce937f2c151b7e614229cc017e20ba7af
     """
     note = progress or (lambda **kw: None)
     if seq_type == "Protein":
@@ -240,12 +246,17 @@ def blast_search(
     else:
         raise ValueError(f"Unknown sequence type: {seq_type}")
 
+<<<<<<< HEAD
     base: Dict[str, Any] = {
+=======
+    params: Dict[str, Any] = {
+>>>>>>> ac66c56ce937f2c151b7e614229cc017e20ba7af
         "CMD": "Put", "PROGRAM": program, "DATABASE": database, "QUERY": sequence,
         "HITLIST_SIZE": max_hits, "EXPECT": e_value, "FORMAT_TYPE": "XML",
         "tool": "bioseq-lab", "email": os.getenv("NCBI_EMAIL", ""),
     }
     if program == "blastn":
+<<<<<<< HEAD
         base["MEGABLAST"] = "on"
     relaxed: Dict[str, Any] = {}
     if program == "blastp" and len(sequence) < 30:
@@ -318,6 +329,65 @@ def blast_search(
             note(stage="NCBI did not accept the short-sequence settings. Retrying with standard settings...")
             return attempt(base)
     return attempt(base)
+=======
+        params["MEGABLAST"] = "on"
+    # short queries need relaxed settings or NCBI returns nothing
+    if program == "blastp" and len(sequence) < 30:
+        params.update({"WORD_SIZE": 2, "MATRIX_NAME": "PAM30", "EXPECT": 20000, "FILTER": "F"})
+    if program == "blastn" and len(sequence) < 50:
+        params.update({"MEGABLAST": "off", "WORD_SIZE": 7, "EXPECT": 1000, "FILTER": "F"})
+
+    note(stage=f"Submitting to NCBI ({program} vs {database})...")
+    text = _blast_request(params, post=True)
+    rid_m = re.search(r"RID\s*=\s*(\S+)", text)
+    eta_m = re.search(r"RTOE\s*=\s*(\d+)", text)
+    if not rid_m:
+        raise RuntimeError("NCBI did not accept the search (no request ID came back). Try again in a minute.")
+    rid = rid_m.group(1)
+    eta = int(eta_m.group(1)) if eta_m else 30
+    note(stage=f"Submitted. NCBI estimates about {eta}s.", rid=rid, eta=eta)
+
+    start = time.time()
+    time.sleep(min(eta, 20))  # NCBI asks clients to wait before the first poll
+    while True:
+        waited = int(time.time() - start)
+        if waited > max_wait:
+            raise TimeoutError(f"NCBI is still working after {max_wait // 60} minutes (RID {rid}). Try a shorter sequence.")
+        info = _blast_request({"CMD": "Get", "FORMAT_OBJECT": "SearchInfo", "RID": rid})
+        if "Status=FAILED" in info:
+            raise RuntimeError(f"NCBI reported that the search failed (RID {rid}).")
+        if "Status=UNKNOWN" in info:
+            raise RuntimeError("NCBI no longer knows this search (it expired). Please run it again.")
+        if "Status=READY" in info:
+            if "ThereAreHits=no" in info:
+                return []
+            break
+        note(stage=f"NCBI is searching... {waited}s elapsed", rid=rid, eta=eta)
+        time.sleep(15)  # NCBI asks for >= 10 s between polls
+
+    note(stage="Downloading results...", rid=rid)
+    xml = _blast_request({"CMD": "Get", "FORMAT_TYPE": "XML", "RID": rid}, timeout=120)
+    record = list(NCBIXML.parse(io.StringIO(xml)))[0]
+
+    hits = []
+    for aln in record.alignments[:max_hits]:
+        hsp = aln.hsps[0]
+        species = "Unknown"
+        if "[" in aln.title and "]" in aln.title:
+            species = aln.title.split("[")[1].split("]")[0]
+        hits.append(
+            {
+                "accession": aln.accession,
+                "definition": aln.title[:200],
+                "e_value": hsp.expect,
+                "bit_score": hsp.bits,
+                "identity": hsp.identities / hsp.align_length * 100,
+                "alignment_length": hsp.align_length,
+                "species": species,
+            }
+        )
+    return hits
+>>>>>>> ac66c56ce937f2c151b7e614229cc017e20ba7af
 
 
 def fetch_annotation(accession: str, seq_type: str) -> Optional[Dict[str, Any]]:

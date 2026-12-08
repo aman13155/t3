@@ -14,7 +14,11 @@ from fastapi.responses import PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+<<<<<<< HEAD
 from . import databases, dna, pipeline, samples, structure
+=======
+from . import databases, pipeline, samples, structure
+>>>>>>> ac66c56ce937f2c151b7e614229cc017e20ba7af
 
 app = FastAPI(title="BioSeq Lab", version="2.0.0")
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
@@ -32,12 +36,15 @@ class BlastRequest(BaseModel):
     fast: bool = True
 
 
+<<<<<<< HEAD
 class DnaRequest(BaseModel):
     sequence: str = Field(..., min_length=1, max_length=200_000)
     start: Optional[int] = Field(None, ge=1)
     end: Optional[int] = Field(None, ge=1)
 
 
+=======
+>>>>>>> ac66c56ce937f2c151b7e614229cc017e20ba7af
 class LookupRequest(BaseModel):
     accession: Optional[str] = Field(None, pattern=r"^[A-Za-z0-9_.\-]{3,30}$")
     seq_type: Optional[str] = Field(None, pattern="^(DNA|RNA|Protein)$")
@@ -112,6 +119,7 @@ def analyze(req: AnalyzeRequest) -> Dict[str, Any]:
     return pipeline.quick_analysis(seq, req.seq_type, req.min_orf)
 
 
+<<<<<<< HEAD
 @app.post("/api/dna")
 def dna_calc(req: DnaRequest) -> Dict[str, Any]:
     try:
@@ -120,6 +128,8 @@ def dna_calc(req: DnaRequest) -> Dict[str, Any]:
         raise HTTPException(400, str(exc))
 
 
+=======
+>>>>>>> ac66c56ce937f2c151b7e614229cc017e20ba7af
 @app.post("/api/blast")
 def start_blast(req: BlastRequest) -> Dict[str, str]:
     seq = pipeline.clean_sequence(req.sequence)

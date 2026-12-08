@@ -68,6 +68,7 @@ Each source reports found / no match / error / skipped, so one service being dow
 - Short peptides (< 30 aa) and short oligos (< 50 nt) automatically use relaxed settings so NCBI still returns hits.
 - The page shows live progress and the NCBI request ID (RID), with a link to the result on NCBI.
 
+<<<<<<< HEAD
 
 ## eQTL data (GTEx)
 
@@ -92,6 +93,8 @@ For DNA or RNA input, a **DNA sequence calculator** card appears after *Analyze*
 - Six-frame translation and codon usage
 - Primer checks for sequences up to 60 nt
 
+=======
+>>>>>>> ac66c56ce937f2c151b7e614229cc017e20ba7af
 ## Notes
 
 - NCBI BLAST takes 1 to 5 minutes (protein searches can be longer), so it runs as a background job. The page shows live progress and a link to the search on NCBI (RID). DNA/RNA uses megablast for speed.

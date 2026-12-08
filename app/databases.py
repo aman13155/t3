@@ -140,7 +140,11 @@ def uniprot(symbol: str, taxid: str) -> Optional[Dict[str, Any]]:
         props = {p.get("key"): p.get("value") for p in x.get("properties", [])}
         if db == "GO":
             aspect, _, label = (props.get("GoTerm") or "").partition(":")
+<<<<<<< HEAD
             if aspect in go and label and len(go[aspect]) < 80:
+=======
+            if aspect in go and label and len(go[aspect]) < 6:
+>>>>>>> ac66c56ce937f2c151b7e614229cc017e20ba7af
                 go[aspect].append(label)
         elif db == "PDB":
             pdb.append({"id": x.get("id"), "method": props.get("Method"), "resolution": props.get("Resolution"), "chains": props.get("Chains")})
@@ -157,10 +161,17 @@ def uniprot(symbol: str, taxid: str) -> Optional[Dict[str, Any]]:
         "organism": (r.get("organism") or {}).get("scientificName"),
         "length": (r.get("sequence") or {}).get("length"),
         "function": function,
+<<<<<<< HEAD
         "domains": domains[:40],
         "go": {"function": go["F"], "process": go["P"], "component": go["C"]},
         "pdb_count": len(pdb),
         "pdb": pdb[:60],
+=======
+        "domains": domains[:8],
+        "go": {"function": go["F"], "process": go["P"], "component": go["C"]},
+        "pdb_count": len(pdb),
+        "pdb": pdb[:8],
+>>>>>>> ac66c56ce937f2c151b7e614229cc017e20ba7af
         "kegg_ids": kegg,
     }
 
@@ -195,7 +206,11 @@ def ensembl(symbol: str, organism: str) -> Optional[Dict[str, Any]]:
         "transcript_count": len(transcripts),
         "transcripts": [
             {"id": t.get("id"), "biotype": t.get("biotype"), "canonical": bool(t.get("is_canonical")), "length": t.get("length")}
+<<<<<<< HEAD
             for t in transcripts[:80]
+=======
+            for t in transcripts[:6]
+>>>>>>> ac66c56ce937f2c151b7e614229cc017e20ba7af
         ],
     }
 
@@ -248,6 +263,7 @@ def kegg_gene_id_from_ncbi(gene_id: str) -> Optional[str]:
     return None
 
 
+<<<<<<< HEAD
 def _kegg_text(url: str) -> str:
     """KEGG answers 404 (or 400) when there is nothing to return; treat that as empty."""
     try:
@@ -284,6 +300,32 @@ def kegg(kegg_id: str) -> Optional[Dict[str, Any]]:
     except Exception:
         names = {}
     return {"kegg_gene": kegg_id, "pathways": [{"id": i, "name": names.get(i, i)} for i in ids]}
+=======
+def kegg(kegg_id: str) -> Optional[Dict[str, Any]]:
+    # Keep ':' literal: KEGG answers 404 to the percent-encoded form (hsa%3A7157).
+    kid = urllib.parse.quote(kegg_id, safe=":")
+    try:
+        txt = http_get(f"https://rest.kegg.jp/link/pathway/{kid}", accept="text/plain").decode()
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:  # KEGG uses 404 for "no linked pathways"
+            return None
+        raise
+    ids = [ln.split("\t")[1] for ln in txt.splitlines() if "\t" in ln][:10]  # KEGG allows 10 entries per call
+    if not ids:
+        return None
+    try:
+        names = http_get("https://rest.kegg.jp/list/" + "+".join(ids), accept="text/plain").decode()
+    except urllib.error.HTTPError:
+        names = ""
+    pathways = []
+    for ln in names.splitlines():
+        if "\t" in ln:
+            pid, label = ln.split("\t", 1)
+            pathways.append({"id": pid.replace("path:", ""), "name": label.rsplit(" - ", 1)[0]})
+    if not pathways:  # names unavailable: still show the pathway ids
+        pathways = [{"id": i.replace("path:", ""), "name": i.replace("path:", "")} for i in ids]
+    return {"kegg_gene": kegg_id, "pathways": pathways}
+>>>>>>> ac66c56ce937f2c151b7e614229cc017e20ba7af
 
 
 def reactome(accession: str) -> Optional[Dict[str, Any]]:
@@ -299,6 +341,7 @@ def reactome(accession: str) -> Optional[Dict[str, Any]]:
 
 
 # --------------------------------------------------------------------------
+<<<<<<< HEAD
 # GTEx eQTL (human). Values are passed through exactly as the API returns them.
 # --------------------------------------------------------------------------
 GTEX_BASE = "https://gtexportal.org/api/v2"
@@ -394,6 +437,8 @@ def gtex_eqtl(symbol: str) -> Optional[Dict[str, Any]]:
 
 
 # --------------------------------------------------------------------------
+=======
+>>>>>>> ac66c56ce937f2c151b7e614229cc017e20ba7af
 # ClinVar (human only)
 # --------------------------------------------------------------------------
 def clinvar(symbol: str) -> Optional[Dict[str, Any]]:
@@ -457,7 +502,11 @@ def run_lookup(
     taxid = taxid or "9606"
     organism = (gene or {}).get("organism")
 
+<<<<<<< HEAD
     names = ["ensembl", "uniprot", "alphafold", "pdb", "kegg", "reactome", "clinvar", "gtex_eqtl"]
+=======
+    names = ["ensembl", "uniprot", "alphafold", "pdb", "kegg", "reactome", "clinvar"]
+>>>>>>> ac66c56ce937f2c151b7e614229cc017e20ba7af
     if not symbol:
         why = "No gene was linked to this sequence. Type a gene symbol in the lookup box."
         for n in names:
@@ -510,14 +559,21 @@ def run_lookup(
             jobs["clinvar"] = ex.submit(_safe, clinvar, symbol)
         else:
             src["clinvar"] = _skipped("ClinVar covers human variants only.")
+<<<<<<< HEAD
         if taxid == "9606":
             jobs["gtex_eqtl"] = ex.submit(_safe, gtex_eqtl, symbol)
         else:
             src["gtex_eqtl"] = _skipped("GTEx covers human tissues only.")
+=======
+>>>>>>> ac66c56ce937f2c151b7e614229cc017e20ba7af
         for name, fut in jobs.items():
             src[name] = fut.result()
 
     return {
         "query": {"symbol": symbol, "taxid": taxid, "organism": organism, "uniprot": acc},
+<<<<<<< HEAD
         "sources": {n: src[n] for n in ["ncbi_gene", "ensembl", "uniprot", "alphafold", "pdb", "kegg", "reactome", "clinvar", "gtex_eqtl"]},
+=======
+        "sources": {n: src[n] for n in ["ncbi_gene", "ensembl", "uniprot", "alphafold", "pdb", "kegg", "reactome", "clinvar"]},
+>>>>>>> ac66c56ce937f2c151b7e614229cc017e20ba7af
     }
