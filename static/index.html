@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BioSeq Lab · 3D sequence analysis</title>
+  <meta name="description" content="Paste a DNA, RNA or protein sequence and watch it come alive: QC, ORF finding and NCBI BLAST.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem("theme")==="dark"?"dark":"light"}catch(e){document.documentElement.dataset.theme="light"}</script>
+  <link rel="stylesheet" href="/style.css">
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+  </script>
+</head>
+<body>
+  <canvas id="bg" aria-hidden="true"></canvas>
+  <div class="blob b1" aria-hidden="true"></div><div class="blob b2" aria-hidden="true"></div>
+  <div class="cursor-ring" aria-hidden="true"></div><div class="cursor-dot" aria-hidden="true"></div>
+
+  <header class="nav">
+    <a class="brand" href="#analyzer"><span class="dot"></span> BioSeq Lab</a>
+    <nav class="links" aria-label="Sections">
+      <a href="#analyzer">Analyzer</a><a href="#features">Features</a><a href="#how">How it works</a>
+    </nav>
+    <div class="nav-right">
+      <span id="live-pill" class="pill">live helix</span>
+      <button id="theme-btn" class="theme-btn" type="button" aria-label="Switch light or dark theme" title="Switch theme">
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="analyzer">
+      <div class="hero-copy reveal">
+        <p class="eyebrow">Sequence analysis lab</p>
+        <h1>Watch your sequence <span class="grad">come alive.</span></h1>
+        <p class="lede">Paste DNA, RNA or protein. The helix is built from your actual bases and reacts as you type, move the mouse or scroll.</p>
+        <ul class="badges"><li>8 databases</li><li>ORF finder</li><li>NCBI BLAST</li><li>3D structures</li><li>PyMOL export</li></ul>
+        <ul class="legend" id="legend"></ul>
+      </div>
+
+      <div class="card input-card reveal">
+        <div class="row between wrap">
+          <h2>Sequence</h2>
+          <div class="chips">
+            <button class="chip" data-sample="dna" type="button">DNA sample</button>
+            <button class="chip" data-sample="protein" type="button">Protein sample</button>
+            <button class="chip ghost" data-sample="clear" type="button">Clear</button>
+          </div>
+        </div>
+        <textarea id="seq" spellcheck="false" placeholder="Paste a sequence or FASTA here…"></textarea>
+        <div class="row between wrap">
+          <div class="live" id="live-stats"><span>type <b id="live-type">–</b></span><span>length <b id="live-len">0</b></span></div>
+          <div class="row gap wrap">
+            <label class="field">Type
+              <select id="type-sel">
+                <option value="">Auto</option><option>DNA</option><option>RNA</option><option>Protein</option>
+              </select>
+            </label>
+            <label class="field">Min ORF (nt)
+              <input id="min-orf" type="number" min="30" max="3000" value="100">
+            </label>
+            <button id="go" class="btn" type="button">Analyze</button>
+          </div>
+        </div>
+        <p id="err" class="err" role="alert" hidden></p>
+      </div>
+    </section>
+
+    <section id="results" class="results" hidden>
+      <div class="grid stats" id="stats"></div>
+
+      <div class="grid two">
+        <div class="card reveal"><h3>Composition</h3><div id="comp"></div></div>
+        <div class="card reveal"><h3>Quality notes</h3><ul id="issues" class="issues"></ul>
+          <p id="reco" class="reco"></p></div>
+      </div>
+
+      <div class="card reveal" id="orf-card" hidden>
+        <div class="row between wrap"><h3>Open reading frames</h3><span id="orf-count" class="muted"></span></div>
+        <div id="orf-map"></div>
+        <div id="orf-detail" class="orf-detail"></div>
+        <div class="table-wrap"><table id="orf-table"></table></div>
+      </div>
+
+      <div class="card reveal" id="dna-card" hidden>
+        <div class="row between wrap">
+          <div><h3>DNA sequence calculator</h3>
+            <p class="muted" id="dna-note">Calculated directly from your sequence. Nothing here is sent to other services.</p></div>
+          <div class="row gap wrap fold-controls">
+            <label class="field">Start <input id="dna-start" type="number" min="1" placeholder="1"></label>
+            <label class="field">End <input id="dna-end" type="number" min="1" placeholder="last"></label>
+            <button id="dna-go" class="btn" type="button">Recalculate</button>
+            <button id="dna-all" class="chip" type="button">Whole sequence</button>
+          </div>
+        </div>
+        <p id="dna-err" class="err" role="alert" hidden></p>
+        <div id="dna-out"></div>
+      </div>
+
+      <div class="card reveal" id="blast-card">
+        <div class="row between wrap">
+          <div><h3>Database search</h3>
+            <p class="muted">Runs NCBI BLAST (blastn / blastp) and shows live progress with the NCBI request ID.</p>
+            <label class="check"><input id="blast-fast" type="checkbox" checked> Fast search: curated databases (SwissProt for proteins, RefSeq RNA for DNA/RNA), usually under a minute. Untick for the full nr / nt databases (several minutes).</label></div>
+          <button id="blast-btn" class="btn alt" type="button">Search NCBI BLAST</button>
+        </div>
+        <div id="blast-status" class="blast-status" hidden></div>
+        <div id="blast-out"></div>
+      </div>
+
+      <div class="card reveal" id="db-card">
+        <div class="row between wrap">
+          <div><h3>Gene &amp; protein databases</h3>
+            <p class="muted">NCBI Gene · Ensembl · UniProt · AlphaFold · PDB · KEGG · Reactome · ClinVar</p></div>
+          <div class="row gap wrap">
+            <label class="field">Gene symbol
+              <input id="gene-sym" type="text" placeholder="e.g. TP53" maxlength="40" autocomplete="off">
+            </label>
+            <label class="field">Organism
+              <select id="gene-tax">
+                <option value="9606">Human</option><option value="10090">Mouse</option><option value="10116">Rat</option>
+                <option value="7955">Zebrafish</option><option value="7227">Fruit fly</option><option value="3702">Arabidopsis</option>
+                <option value="559292">Yeast</option>
+              </select>
+            </label>
+            <button id="gene-btn" class="btn alt" type="button">Look up</button>
+          </div>
+        </div>
+        <p class="muted" style="margin-top:10px">Runs automatically on your top BLAST hit, or look up any gene by symbol.</p>
+        <div id="db-status" class="blast-status" hidden></div>
+        <div id="db-out" class="db-grid"></div>
+      </div>
+
+      <div class="card reveal" id="fold-card">
+        <h3>Predict 3D protein structure</h3>
+        <p class="muted">New sequences are folded with ESMFold, an AlphaFold-class predictor (up to 400 aa). Known proteins already have AlphaFold DB models: use the databases card above, or enter a UniProt accession here.</p>
+        <div class="row gap wrap fold-controls">
+          <label class="field">Sequence to fold
+            <select id="fold-src" class="wide-sel"></select>
+          </label>
+          <button id="fold-btn" class="btn" type="button">Predict structure</button>
+          <label class="field">AlphaFold DB accession
+            <input id="af-acc" type="text" placeholder="e.g. P04637" maxlength="10" autocomplete="off">
+          </label>
+          <button id="af-btn" class="btn alt" type="button">Fetch model</button>
+        </div>
+        <div id="fold-status" class="blast-status" hidden></div>
+        <div id="fold-out" hidden>
+          <div class="row between wrap fold-bar">
+            <div id="fold-info" class="muted"></div>
+            <div class="chips" id="mol-tools">
+              <button class="chip on" data-rep="cartoon" type="button">Cartoon</button>
+              <button class="chip" data-rep="stick" type="button">Sticks</button>
+              <button class="chip" data-rep="sphere" type="button">Spheres</button>
+              <button class="chip" data-rep="surface" type="button">Surface</button>
+              <span class="sep"></span>
+              <button class="chip on" data-color="plddt" type="button">pLDDT</button>
+              <button class="chip" data-color="ss" type="button">Sec. structure</button>
+              <button class="chip" data-color="rainbow" type="button">Rainbow</button>
+              <span class="sep"></span>
+              <button class="chip on" id="mol-spin" type="button">Spin</button>
+            </div>
+          </div>
+          <div class="af-view big" id="fold-view"></div>
+          <div class="af-legend"><span><i style="background:#0053d6"></i>&gt;90 very high</span><span><i style="background:#65cbf3"></i>70–90 confident</span><span><i style="background:#ffdb13"></i>50–70 low</span><span><i style="background:#ff7d45"></i>&lt;50 very low</span></div>
+          <div class="row gap wrap" style="margin-top:14px">
+            <button id="dl-pdb" class="btn" type="button">Download PDB</button>
+            <button id="dl-pml" class="btn alt" type="button">Download PyMOL script (.pml)</button>
+          </div>
+        </div>
+        <details class="how">
+          <summary>How to open this in PyMOL</summary>
+          <ol>
+            <li>Download both files and keep them in the same folder (the script expects <code>predicted.pdb</code>).</li>
+            <li>In PyMOL: <b>File → Run Script…</b> and choose <code>predicted.pml</code>, or in the command line type <code>@predicted.pml</code>.</li>
+            <li>It draws a cartoon coloured by pLDDT, the same colours as above.</li>
+            <li>For a publication image: <code>pymol -cq tools/render_pymol.py -- predicted.pdb predicted.png</code></li>
+          </ol>
+          <p class="muted">PyMOL is a desktop program, so it can't run on a free Render server. This page gives you the viewer in the browser plus ready-made PyMOL files.
+            For real AlphaFold2 on a brand-new sequence of any length, use <a href="https://colab.research.google.com/github/sokrypton/ColabFold/blob/main/AlphaFold2.ipynb" target="_blank" rel="noopener">ColabFold</a>.</p>
+        </details>
+      </div>
+    </section>
+
+    <section id="features" class="section">
+      <h2 class="reveal">Everything in one pipeline</h2>
+      <p class="sub reveal">From a raw sequence to genes, pathways and a 3D structure, without leaving the page.</p>
+      <div class="feat-grid">
+        <article class="card feat tilt reveal"><span class="num">01</span><h3>Sequence QC</h3><p>Detects DNA, RNA or protein, then reports length, GC content, molecular weight and ambiguity warnings.</p></article>
+        <article class="card feat tilt reveal"><span class="num">02</span><h3>ORF finder</h3><p>Scans all six reading frames, draws a clickable map, and flies the 3D helix to any ORF you pick.</p></article>
+        <article class="card feat tilt reveal"><span class="num">03</span><h3>NCBI BLAST</h3><p>Checks whether your sequence already exists, with live progress and a novel-or-known verdict.</p></article>
+        <article class="card feat tilt reveal"><span class="num">04</span><h3>Eight databases</h3><p>NCBI Gene, Ensembl, UniProt, AlphaFold, PDB, KEGG, Reactome and ClinVar, queried in one click.</p></article>
+        <article class="card feat tilt reveal"><span class="num">05</span><h3>3D structure</h3><p>Fold new proteins with ESMFold or load AlphaFold DB models, coloured by confidence.</p></article>
+        <article class="card feat tilt reveal"><span class="num">06</span><h3>PyMOL export</h3><p>Download the PDB and a ready-made PyMOL script that reproduces the view on your computer.</p></article>
+      </div>
+    </section>
+
+    <section id="how" class="section">
+      <h2 class="reveal">How it works</h2>
+      <p class="sub reveal">Three steps, no setup.</p>
+      <div class="steps">
+        <div class="card step tilt reveal"><h3>Paste a sequence</h3><p>DNA, RNA, protein or FASTA. The helix above rebuilds from your real bases as you type.</p></div>
+        <div class="card step tilt reveal"><h3>Analyze</h3><p>QC and ORFs come back instantly. Run BLAST to see whether it is known or new.</p></div>
+        <div class="card step tilt reveal"><h3>Explore</h3><p>Open the gene and protein cards, fold a structure, and export it for PyMOL.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">BioSeq Lab · built from <code>computational_biology_lessons.ipynb</code> · FastAPI + Biopython + Three.js</footer>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
